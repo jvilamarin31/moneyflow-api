@@ -6,9 +6,11 @@ import com.apirest.backend.exceptions.UserNotFoundException;
 import com.apirest.backend.models.UserModel;
 import com.apirest.backend.models.enums.CurrencyUser;
 import com.apirest.backend.repositories.IUserRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+@Service
 public class UserServiceImp implements IUserService{
 
     private final IUserRepository userRepository;

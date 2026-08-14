@@ -10,9 +10,11 @@ import com.apirest.backend.jwts.JwtService;
 import com.apirest.backend.models.UserModel;
 import com.apirest.backend.repositories.IUserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
+@Service
 public class AuthServiceImp implements IAuthService{
 
     private final IUserRepository userRepository;
