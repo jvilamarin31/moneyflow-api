@@ -23,5 +23,8 @@
 hs_err_pid*
 replay_pid*
 
+#Ignorar archivos .env
+*.env
+
 # Project documentation (added after init)
 docs/
