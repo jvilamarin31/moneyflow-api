@@ -47,6 +47,7 @@ public class UserServiceImp implements IUserService{
         }
         if (request.getDefaultCurrency() != null && !request.getDefaultCurrency().isBlank()) {
             CurrencyUser DefaultCurrencyEnum = CurrencyUser.valueOf(request.getDefaultCurrency());
+            userExist.setDefaultCurrency(DefaultCurrencyEnum);
         }
 
         userRepository.save(userExist);
