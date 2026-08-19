@@ -20,11 +20,10 @@ public class UserServiceImp implements IUserService{
     }
 
     @Override
-    public ProfileResponse getProfile(String userId) {
-        Long userIdLong = Long.parseLong(userId);
-        Optional<UserModel> userById = userRepository.findById(userIdLong);
+    public ProfileResponse getProfile(Long userId) {
+        Optional<UserModel> userById = userRepository.findById(userId);
         if (userById.isEmpty()) {
-            throw new UserNotFoundException(userId);
+            throw new UserNotFoundException(userId.toString());
         }
         UserModel userExist = userById.get();
 
@@ -36,11 +35,10 @@ public class UserServiceImp implements IUserService{
     }
 
     @Override
-    public ProfileResponse updateProfile(String userId, UpdateProfileRequest request) {
-        Long userIdLong = Long.parseLong(userId);
-        Optional<UserModel> userById = userRepository.findById(userIdLong);
+    public ProfileResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        Optional<UserModel> userById = userRepository.findById(userId);
         if (userById.isEmpty()) {
-            throw new UserNotFoundException(userId);
+            throw new UserNotFoundException(userId.toString());
         }
         UserModel userExist = userById.get();
 

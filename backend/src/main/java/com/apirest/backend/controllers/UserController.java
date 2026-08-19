@@ -25,16 +25,13 @@ public class UserController {
 
     @GetMapping("/me")
     public ResponseEntity<ProfileResponse> getProfile(@AuthenticationPrincipal UserModel user) {
-        ProfileResponse response = userService.getProfile(user.getId().toString());
+        ProfileResponse response = userService.getProfile(user.getId());
         return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/me")
-    public ResponseEntity<ProfileResponse> updateProfile(
-            @AuthenticationPrincipal UserModel user,
-            @Valid @RequestBody UpdateProfileRequest request
-    ) {
-        ProfileResponse response = userService.updateProfile(user.getId().toString(), request);
+    public ResponseEntity<ProfileResponse> updateProfile(@AuthenticationPrincipal UserModel user, @Valid @RequestBody UpdateProfileRequest request) {
+        ProfileResponse response = userService.updateProfile(user.getId(), request);
         return ResponseEntity.ok(response);
     }
 }

@@ -29,6 +29,7 @@ public class UserModel {
     private String name;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
+    @Builder.Default
     private CurrencyUser defaultCurrency = CurrencyUser.COP;
     @CreationTimestamp
     @Column(updatable = false)
