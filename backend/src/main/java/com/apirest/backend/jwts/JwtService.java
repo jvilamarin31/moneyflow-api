@@ -54,7 +54,7 @@ public class JwtService {
 
     public boolean isTokenValid(String token, UserModel user) {
         final String usuarioId = getUserIdFromToken(token);
-        return (usuarioId.equals(user.getId()) && !isTokenExpired(token));
+        return (usuarioId.equals(user.getId().toString()) && !isTokenExpired(token));
     }
 
     public boolean isTokenValid(String token) {
