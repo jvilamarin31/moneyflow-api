@@ -16,6 +16,8 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class ExpenseFilterRequest {
     @Size(max = 255, message = "La categoría no puede tener más de 255 caracteres.")
+    @Pattern(regexp = "^(GROCERIES|LEISURE|ELECTRONICS|UTILITIES|CLOTHING|HEALTH|TRANSPORT|EDUCATION|OTHERS)$",
+            message = "Categoria no válida. Opciones: GROCERIES, LEISURE, ELECTRONICS, UTILITIES, CLOTHING, HEALTH, TRANSPORT, EDUCATION, OTHERS;")
     private String category;
     @Pattern(regexp = "^(LAST_WEEK|LAST_MONTH|LAST_3_MONTHS)$",
             message = "Período no válido. Opciones: LAST_WEEK, LAST_MONTH, LAST_3_MONTHS")

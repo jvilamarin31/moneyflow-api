@@ -59,7 +59,8 @@ public class ExpenseServiceImp implements IExpenseService {
 
         return expenseRepository.findAll(
                         ExpenseSpecification.builderFilter(filter, userId),
-                        Sort.by(Sort.Direction.DESC, "createdAt"))
+                        Sort.by(Sort.Direction.DESC, "expenseDate")
+                                .and(Sort.by(Sort.Direction.DESC, "createdAt")))
                 .stream()
                 .map(this::toResponse)
                 .toList();
