@@ -3,12 +3,14 @@ package com.apirest.backend.dtos.requests.users;
 
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class RegisterRequest {
     @NotBlank(message = "El email es obligatorio")
     @Email(message = "El email debe ser válido")
