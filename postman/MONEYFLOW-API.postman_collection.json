@@ -1,0 +1,549 @@
+{
+  "info": {
+    "_postman_id": "65a51972-6ef0-4f78-be86-dfa865e1feef",
+    "name": "MONEYFLOW-API",
+    "description": "# MoneyFlow API\n\nAPI REST para gestión de finanzas personales.\n\n## Configuración\n\n- **Base URL:** `http://localhost:8080`\n- **Autenticación:** la mayoría de los endpoints requieren un token JWT (`Bearer Token`).\n- Al hacer **login**, el script de la petición guarda automáticamente el token en la variable de colección `jwt_token_moneyflow`, que se usa en todos los endpoints protegidos.\n\n## Estructura\n\n- **User** — Autenticación y gestión de usuarios (EPI-001).\n- **Expense** — Gestión de gastos, listado y filtros (EPI-002 y EPI-003).\n- **Report** — Reportes y análisis financiero (EPI-004).\n\n## Referencia\n\nLas categorías predefinidas de gastos son: `GROCERIES`, `LEISURE`, `ELECTRONICS`, `UTILITIES`, `CLOTHING`, `HEALTH`, `TRANSPORT`, `EDUCATION`, `OTHERS`.\nLas monedas soportadas son: `USD`, `EUR`, `COP`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "54209461"
+  },
+  "item": [
+    {
+      "name": "User",
+      "description": "Autenticación y gestión de usuarios (EPI-001).",
+      "item": [
+        {
+          "name": "Register [HU-001]",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "# Registrar usuario (HU-001)\n\nCrea una cuenta nueva en la plataforma.\n\n## Autenticación\n\nPúblico (no requiere token).\n\n## Body (JSON)\n\n| Campo | Tipo | Obligatorio | Validación |\n|---|---|---|---|\n| email | string | Sí | Email válido, máx 100 caracteres |\n| name | string | Sí | Entre 3 y 100 caracteres |\n| password | string | Sí | Entre 6 y 20 caracteres, con al menos una letra, un número y un carácter especial |\n\n## Respuestas\n\n- **201 Created** → cuenta creada exitosamente\n- **400** → validación fallida (email inválido, contraseña débil, etc.)\n- **409 Conflict** → el email ya existe\n\n## Ejemplo request\n\n```json\n{\n  \"email\": \"usuario@correo.com\",\n  \"name\": \"Juan Perez\",\n  \"password\": \"Clave#1234\"\n}\n```",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\",\n    \"name\": \"\",\n    \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/auth/register",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "login [HU-002]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Validar que el login fue exitoso (código HTTP 200 OK)",
+                  "if (pm.response.code === 200) {",
+                  "    // Parsear la respuesta JSON",
+                  "    const responseData = pm.response.json();",
+                  "    ",
+                  "    // Obtener el atributo \"token\" de la raíz del JSON",
+                  "    if (responseData.token) {",
+                  "        pm.collectionVariables.set(\"jwt_token_moneyflow\", responseData.token);",
+                  "        console.log(\"Token JWT guardado exitosamente en 'jwt_token_moneyflow'\");",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "# Iniciar sesión (HU-002)\n\nAutentica al usuario y devuelve un token JWT (expiración 1 hora) para acceder a los endpoints protegidos.\n\n## Autenticación\n\nPúblico (no requiere token).\n\n## Body (JSON)\n\n| Campo | Tipo | Obligatorio | Validación |\n|---|---|---|---|\n| email | string | Sí | Email válido |\n| password | string | Sí | Misma política que el registro |\n\n## Respuestas\n\n- **200 OK** → `{ \"token\": \"eyJ...\" }` (el script guarda el token en la variable `jwt_token_moneyflow`)\n- **401** → credenciales incorrectas\n- **404** → el email no está registrado\n\n## Ejemplo request\n\n```json\n{\n  \"email\": \"usuario@correo.com\",\n  \"password\": \"Clave#1234\"\n}\n```",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"\",\n    \"password\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/auth/login",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "updateProfile [HU-004]",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "# Actualizar perfil (HU-004)\n\nActualiza el nombre o la moneda por defecto del usuario autenticado (PATCH parcial: solo se actualizan los campos enviados).\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Body (JSON)\n\n| Campo | Tipo | Obligatorio | Validación |\n|---|---|---|---|\n| name | string | No | Entre 3 y 100 caracteres |\n| defaultCurrency | string | No | USD, COP o EUR |\n\n## Respuestas\n\n- **200 OK** → perfil actualizado\n- **400** → moneda no soportada\n- **401** → token inválido/ausente\n\n## Ejemplo request\n\n```json\n{\n  \"name\": \"Juan Perez\",\n  \"defaultCurrency\": \"USD\"\n}\n```",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"defaultCurrency\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/users/me",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getProfile [HU-003]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Obtener perfil propio (HU-003)\n\nDevuelve los datos del usuario autenticado (nombre, email y moneda por defecto).\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Respuestas\n\n- **200 OK** → `{ \"name\": ..., \"email\": ..., \"defaultCurrency\": ... }`\n- **401** → token inválido/ausente\n\n## Ejemplo respuesta\n\n```json\n{\n  \"name\": \"Juan Perez\",\n  \"email\": \"usuario@correo.com\",\n  \"defaultCurrency\": \"COP\"\n}\n```",
+            "url": {
+              "raw": "localhost:8080/api/users/me",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Expense",
+      "description": "Gestión de gastos, listado y filtros (EPI-002 y EPI-003).",
+      "item": [
+        {
+          "name": "create [HU-005]",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "description": "# Crear gasto (HU-005)\n\nRegistra un nuevo gasto asociado al usuario autenticado.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Body (JSON)\n\n| Campo | Tipo | Obligatorio | Validación |\n|---|---|---|---|\n| title | string | Sí | No vacío, máx 100 caracteres |\n| amount | number | Sí | Mayor a 0 |\n| category | string | Sí | GROCERIES, LEISURE, ELECTRONICS, UTILITIES, CLOTHING, HEALTH, TRANSPORT, EDUCATION, OTHERS |\n| expenseDate | date | Sí | No puede ser futura (yyyy-mm-dd) |\n| description | string | No | Máx 255 caracteres |\n\n## Respuestas\n\n- **201 Created** → gasto creado\n- **400** → validación fallida (monto <= 0, categoría inválida, fecha futura...)\n- **401** → token inválido/ausente\n\n## Ejemplo request\n\n```json\n{\n  \"title\": \"Supermercado\",\n  \"amount\": 45.50,\n  \"category\": \"GROCERIES\",\n  \"expenseDate\": \"2026-08-20\",\n  \"description\": \"Compra semanal\"\n}\n```",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"\",\n    \"amount\": 0,\n    \"category\": \"\",\n    \"expenseDate\": \"\",\n    \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/expense/create",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "listExpense-basic [HU-006]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Listar gastos (HU-006)\n\nLista los gastos del usuario autenticado ordenados por fecha del gasto descendente (más reciente primero).\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Respuestas\n\n- **200 OK** → lista de gastos (vacía si no hay gastos)\n- **401** → token inválido/ausente\n\n## Ejemplo respuesta\n\n```json\n[\n  {\n    \"id\": 1,\n    \"title\": \"Supermercado\",\n    \"amount\": 45.50,\n    \"category\": \"GROCERIES\",\n    \"description\": \"Compra semanal\",\n    \"expenseDate\": \"2026-08-20\"\n  }\n]\n```",
+            "url": {
+              "raw": "localhost:8080/api/expense/list",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                "list"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getExpenseDetails [HU-007]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Ver detalle de un gasto (HU-007)\n\nDevuelve toda la información de un gasto específico del usuario autenticado.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| id | number | ID del gasto |\n\n## Respuestas\n\n- **200 OK** → detalle del gasto\n- **401** → token inválido/ausente\n- **404** → gasto no encontrado (o no pertenece al usuario, para no exponer datos)\n\n## Ejemplo respuesta\n\n```json\n{\n  \"id\": 1,\n  \"title\": \"Supermercado\",\n  \"amount\": 45.50,\n  \"category\": \"GROCERIES\",\n  \"description\": \"Compra semanal\",\n  \"expenseDate\": \"2026-08-20\"\n}\n```",
+            "url": {
+              "raw": "localhost:8080/api/expense/:id",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update [HU-008]",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "description": "# Actualizar gasto (HU-008)\n\nActualiza parcialmente (PATCH) los campos de un gasto. Solo actualiza los campos que se envíen.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| id | number | ID del gasto |\n\n## Body (JSON) — todos opcionales\n\n| Campo | Tipo | Validación |\n|---|---|---|\n| title | string | Máx 100 caracteres |\n| amount | number | Mayor a 0 |\n| category | string | GROCERIES, LEISURE, ELECTRONICS, UTILITIES, CLOTHING, HEALTH, TRANSPORT, EDUCATION, OTHERS |\n| expenseDate | date | No futura (yyyy-mm-dd) |\n| description | string | Máx 255 caracteres |\n\n## Respuestas\n\n- **200 OK** → gasto actualizado\n- **400** → validación fallida\n- **401** → token inválido/ausente\n- **404** → gasto no encontrado (o no pertenece al usuario)\n\n## Ejemplo request\n\n```json\n{\n  \"title\": \"Supermercado (editado)\",\n  \"amount\": 50.00\n}\n```",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "localhost:8080/api/expense/:id",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete [HU-009]",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "description": "# Eliminar gasto (HU-009)\n\nElimina físicamente un gasto del usuario autenticado.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| id | number | ID del gasto |\n\n## Respuestas\n\n- **204 No Content** → gasto eliminado\n- **401** → token inválido/ausente\n- **404** → gasto no encontrado (o no pertenece al usuario)",
+            "url": {
+              "raw": "localhost:8080/api/expense/:id",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "filterExpensesByTimePeriod [HU-010]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Filtrar gastos por período de tiempo (HU-010)\n\nLista los gastos del usuario filtrados por un período predefinido o por un rango de fechas custom.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros (query) — todos opcionales\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| expensePeriod | string | `LAST_WEEK` (últimos 7 días), `LAST_MONTH` (mes calendario anterior) o `LAST_3_MONTHS` (últimos 3 meses) |\n| expenseStartDate | date | Inicio del rango custom (yyyy-mm-dd) |\n| expenseEndDate | date | Fin del rango custom (yyyy-mm-dd) |\n\n## Notas\n\n- Si se envía `expensePeriod`, tiene prioridad sobre el rango custom.\n- Si no se envía ningún filtro, devuelve todos los gastos.\n\n## Respuestas\n\n- **200 OK** → lista filtrada\n- **401** → token inválido/ausente\n\n## Ejemplo\n\n`GET /api/expense/list?expensePeriod=LAST_WEEK`",
+            "url": {
+              "raw": "localhost:8080/api/expense/list?expensePeriod=LAST_WEEK&expenseStartDate=&expenseEndDate=",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "expensePeriod",
+                  "value": "LAST_WEEK",
+                  "description": "LAST_WEEK, LAST_MONTH, LAST_3_MONTHS",
+                  "disabled": false
+                },
+                {
+                  "key": "expenseStartDate",
+                  "value": "",
+                  "description": "yyyy-mm-dd (rango custom)",
+                  "disabled": true
+                },
+                {
+                  "key": "expenseEndDate",
+                  "value": "",
+                  "description": "yyyy-mm-dd (rango custom)",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "filterExpensesByCategoryAndAmountRange [HU-011]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Filtrar gastos por categoría y rango de monto (HU-011)\n\nLista los gastos filtrados por una o varias categorías y/o un rango de montos. Se puede combinar con los filtros de fecha.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros (query) — todos opcionales\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| category | string | Una o varias categorías separadas por coma (ej. `GROCERIES,LEISURE`) |\n| expensePeriod | string | `LAST_WEEK`, `LAST_MONTH` o `LAST_3_MONTHS` |\n| expenseStartDate | date | Inicio del rango custom (yyyy-mm-dd) |\n| expenseEndDate | date | Fin del rango custom (yyyy-mm-dd) |\n| minAmount | number | Monto mínimo (inclusive) |\n| maxAmount | number | Monto máximo (inclusive) |\n\n## Notas\n\n- Categorías válidas: `GROCERIES`, `LEISURE`, `ELECTRONICS`, `UTILITIES`, `CLOTHING`, `HEALTH`, `TRANSPORT`, `EDUCATION`, `OTHERS`.\n- `minAmount` debe ser <= `maxAmount`; si no, responde 400.\n- Los filtros se combinan (intersección).\n\n## Respuestas\n\n- **200 OK** → lista filtrada\n- **400** → rango de montos inválido o categoría inválida\n- **401** → token inválido/ausente\n\n## Ejemplo\n\n`GET /api/expense/list?category=GROCERIES,LEISURE&minAmount=50&maxAmount=200`",
+            "url": {
+              "raw": "localhost:8080/api/expense/list?category=GROCERIES&expensePeriod=&expenseStartDate=&expenseEndDate=&minAmount=&maxAmount=",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "expense",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "GROCERIES",
+                  "description": "Categorías separadas por coma: GROCERIES, LEISURE, ELECTRONICS, UTILITIES, CLOTHING, HEALTH, TRANSPORT, EDUCATION, OTHERS",
+                  "disabled": false
+                },
+                {
+                  "key": "expensePeriod",
+                  "value": "",
+                  "description": "LAST_WEEK, LAST_MONTH, LAST_3_MONTHS",
+                  "disabled": true
+                },
+                {
+                  "key": "expenseStartDate",
+                  "value": "",
+                  "description": "yyyy-mm-dd (rango custom)",
+                  "disabled": true
+                },
+                {
+                  "key": "expenseEndDate",
+                  "value": "",
+                  "description": "yyyy-mm-dd (rango custom)",
+                  "disabled": true
+                },
+                {
+                  "key": "minAmount",
+                  "value": "",
+                  "description": "Monto mínimo (inclusive)",
+                  "disabled": true
+                },
+                {
+                  "key": "maxAmount",
+                  "value": "",
+                  "description": "Monto máximo (inclusive)",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Report",
+      "description": "Reportes y análisis financiero (EPI-004).",
+      "item": [
+        {
+          "name": "getMonthlySummary [HU-012]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Resumen mensual (HU-012)\n\nDevuelve un resumen de gastos para un mes específico: total, promedio diario, transacciones y categoría con mayor gasto.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros (query) — opcionales\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| year | number | Año (>= 2000). Si no se envía, usa el actual |\n| month | number | Mes 1-12. Si no se envía, usa el actual |\n\n## Respuestas\n\n- **200 OK** → `{ total, averagePerDay, totalTransactions, topCategory, topCategoryAmount, currency }`\n  - Si el mes no tiene gastos: `total=0`, `averagePerDay=0`, `totalTransactions=0`, `topCategory=null`\n- **400** → mes fuera de rango (1-12)\n- **401** → token inválido/ausente\n\n## Ejemplo respuesta\n\n```json\n{\n  \"total\": 980.00,\n  \"averagePerDay\": 31.61,\n  \"totalTransactions\": 12,\n  \"topCategory\": \"GROCERIES\",\n  \"topCategoryAmount\": 320.00,\n  \"currency\": \"COP\"\n}\n```",
+            "url": {
+              "raw": "localhost:8080/api/report/monthly-summary?year=&month=",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "report",
+                "monthly-summary"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "",
+                  "description": "yyyy (opcional, default año actual)",
+                  "disabled": true
+                },
+                {
+                  "key": "month",
+                  "value": "",
+                  "description": "mm 1-12 (opcional, default mes actual)",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getDistributionByCategory [HU-013]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Distribución por categorías (HU-013)\n\nDevuelve el desglose de gastos por categoría para un período, con el monto y el porcentaje de cada una.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros (query) — opcionales\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| year | number | Año (>= 2000). Si no se envía, usa el actual |\n| month | number | Mes 1-12. Si no se envía, usa el actual |\n\n## Respuestas\n\n- **200 OK** → `{ categories: [ { category, amount, percentage } ] }`\n  - `percentage` = (amount / total del período) * 100\n  - Las categorías con monto 0 no aparecen\n- **401** → token inválido/ausente\n\n## Ejemplo respuesta\n\n```json\n{\n  \"categories\": [\n    { \"category\": \"GROCERIES\", \"amount\": 320.00, \"percentage\": 32.65 },\n    { \"category\": \"TRANSPORT\", \"amount\": 150.00, \"percentage\": 15.31 }\n  ]\n}\n```",
+            "url": {
+              "raw": "localhost:8080/api/report/category-distribution?year=&month=",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "report",
+                "category-distribution"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "",
+                  "description": "yyyy (opcional, default año actual)",
+                  "disabled": true
+                },
+                {
+                  "key": "month",
+                  "value": "",
+                  "description": "mm 1-12 (opcional, default mes actual)",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "getSpendingTrend [HU-014]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "# Tendencia de gastos (HU-014)\n\nDevuelve la evolución mensual de gastos en un rango de meses, con el cambio porcentual respecto al mes anterior.\n\n## Autenticación\n\nRequiere `Bearer Token`.\n\n## Parámetros (query) — opcionales\n\n| Parámetro | Tipo | Descripción |\n|---|---|---|\n| startMonth | string | Mes inicial en formato `yyyy-mm` (ej. 2026-01). Si no se envía, últimos 6 meses |\n| endMonth | string | Mes final en formato `yyyy-mm` (ej. 2026-07). Si no se envía, mes actual |\n\n## Respuestas\n\n- **200 OK** → `[ { month, total, change }, ... ]`\n  - `change` = ((totalActual - totalAnterior) / totalAnterior) * 100\n  - El primer mes y los meses cuyo total anterior = 0 tienen `change = null`\n- **400** → rango inválido (startMonth > endMonth) o formato incorrecto\n- **401** → token inválido/ausente\n\n## Ejemplo respuesta\n\n```json\n[\n  { \"month\": \"2026-01\", \"total\": 980.00, \"change\": null },\n  { \"month\": \"2026-02\", \"total\": 1150.00, \"change\": 17.35 }\n]\n```",
+            "url": {
+              "raw": "localhost:8080/api/report/trend?startMonth=&endMonth=",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "report",
+                "trend"
+              ],
+              "query": [
+                {
+                  "key": "startMonth",
+                  "value": "",
+                  "description": "yyyy-mm (opcional, default últimos 6 meses)",
+                  "disabled": true
+                },
+                {
+                  "key": "endMonth",
+                  "value": "",
+                  "description": "yyyy-mm (opcional, default mes actual)",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token_moneyflow}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "jwt_token_moneyflow",
+      "value": ""
+    }
+  ]
+}
