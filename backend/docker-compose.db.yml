@@ -1,0 +1,61 @@
+# Docker Compose para levantar TODO el proyecto (base de datos + backend) sin
+# tener que instalar MariaDB localmente.
+#
+# Uso (desde la raíz del proyecto):
+#   docker compose -f backend/docker-compose.db.yml up --build
+#
+# O desde la carpeta backend:
+#   cd backend
+#   docker compose -f docker-compose.db.yml up --build
+#
+# Servicios:
+#   - db      : MariaDB con el esquema inicial (database/init.sql) y el usuario de
+#               aplicación (database/init-user.sql) cargados automáticamente.
+#   - backend : API REST (Spring Boot) expuesta en http://localhost:8080
+#
+# Notas:
+#   - Los datos de la BD persisten en el volumen `db_data` (no se pierden al
+#     hacer `docker compose down`). Para borrarlos: `docker compose -f
+#     docker-compose.db.yml down -v`.
+#   - JWT_KEY / JWT_EXPIRATION se pueden sobreescribir con variables de entorno.
+
+services:
+  db:
+    image: mariadb:11.4
+    container_name: moneyflow-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: moneyflow_root
+    # No se expone el puerto 3306 al host: el backend se conecta por la red
+    # interna de Docker (db:3306). Así el contenedor no choca con un MariaDB
+    # local que ya esté usando el 3306 del host.
+    volumes:
+      - db_data:/var/lib/mysql
+      - ../database/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+      - ../database/init-user.sql:/docker-entrypoint-initdb.d/20-init-user.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.yml
+    container_name: moneyflow-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/moneyflow?useSSL=false&serverTimezone=UTC
+      DB_USERNAME: moneyflow
+      DB_PASSWORD: moneyflow123
+      JWT_KEY: "${JWT_KEY:-15QgNn/ipD8OoGWZnxskp+WiJG8kxTueOlpFGX9lXfdH}"
+      JWT_EXPIRATION: "${JWT_EXPIRATION:-3600000}"
+
+volumes:
+  db_data:
