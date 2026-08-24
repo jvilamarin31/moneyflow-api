@@ -2,6 +2,7 @@ package com.apirest.backend.dtos.requests.expenses;
 
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class UpdateExpenseRequest {
     @Size(max = 100, message = "El título debe ser de máximo 100 caracteres.")
     private String title;
